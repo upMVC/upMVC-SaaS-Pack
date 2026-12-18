@@ -99,9 +99,11 @@ class Controller
 
         // Process POST before any HTML output so session cookie can be set
         if ($_POST) {
-            // Brute-force guard: 10 attempts per IP per 15 minutes
-            if (!Security::rateLimit('login:' . ($_SERVER['REMOTE_ADDR'] ?? ''), 10, 900)) {
-                (new View())->renderLogin('Too many login attempts. Please wait 15 minutes before trying again.');
+            // Brute-force guard: configurable via RATE_LIMIT_LOGIN_MAX / RATE_LIMIT_LOGIN_WINDOW (default 10 / 15 min)
+            $loginMax = max(1, (int) (\App\Etc\Config\Environment::get('RATE_LIMIT_LOGIN_MAX', '10') ?: 10));
+            $loginWin = max(10, (int) (\App\Etc\Config\Environment::get('RATE_LIMIT_LOGIN_WINDOW', '900') ?: 900));
+            if (!Security::rateLimit('login:' . ($_SERVER['REMOTE_ADDR'] ?? ''), $loginMax, $loginWin)) {
+                (new View())->renderLogin('Too many login attempts. Please wait before trying again.');
                 return;
             }
 
@@ -170,6 +172,14 @@ class Controller
         $error = null;
 
         if (isset($_POST['signup'])) {
+            // Anti-abuse guard: configurable via RATE_LIMIT_SIGNUP_MAX / RATE_LIMIT_SIGNUP_WINDOW (default 5 / hour)
+            $signupMax = max(1, (int) (\App\Etc\Config\Environment::get('RATE_LIMIT_SIGNUP_MAX', '5') ?: 5));
+            $signupWin = max(10, (int) (\App\Etc\Config\Environment::get('RATE_LIMIT_SIGNUP_WINDOW', '3600') ?: 3600));
+            if (!Security::rateLimit('signup:' . ($_SERVER['REMOTE_ADDR'] ?? ''), $signupMax, $signupWin)) {
+                (new View())->renderSignup(false, 'Too many signup attempts. Please wait before trying again.');
+                return;
+            }
+
             $companyName = trim($_POST['company_name'] ?? '');
             $name        = trim($_POST['name']         ?? '');
             $username    = trim($_POST['username']     ?? '');
