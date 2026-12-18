@@ -2,13 +2,23 @@
 
 namespace App\Modules\Api\Modules\Auth;
 
+use App\Etc\Config\Environment;
 use App\Etc\JwtService;
+use App\Etc\Security;
 use BitsHost\UpmvcSaas\Http\SaasApiController;
 
 class Controller extends SaasApiController
 {
     public function login(): never
     {
+        $max    = max(1, (int) (Environment::get('RATE_LIMIT_LOGIN_MAX', '10') ?: 10));
+        $window = max(10, (int) (Environment::get('RATE_LIMIT_LOGIN_WINDOW', '900') ?: 900));
+        $ip     = (string) ($_SERVER['REMOTE_ADDR'] ?? 'unknown');
+        if (!Security::rateLimit('api_login:' . $ip, $max, $window)) {
+            header('Retry-After: ' . $window);
+            $this->error('Too many login attempts. Please wait before trying again.', 429);
+        }
+
         $body  = $this->requireFields(['username', 'password']);
         $model = new Model();
 
