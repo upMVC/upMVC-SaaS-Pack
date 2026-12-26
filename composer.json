@@ -6,7 +6,7 @@
     "prefer-stable": true,
     "require": {
         "php": ">=8.3",
-        "bitshost/upmvc": "^2.5",
+        "bitshost/upmvc": "^2.7.1",
         "phpmailer/phpmailer": "^7.4"
     },
     "require-dev": {

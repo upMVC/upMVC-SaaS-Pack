@@ -2,6 +2,7 @@
 
 namespace App\Modules\Api\Modules\Auth;
 
+use App\Common\Helpers\RateLimiter;
 use App\Etc\Config\Environment;
 use App\Etc\JwtService;
 use App\Etc\Security;
@@ -13,7 +14,7 @@ class Controller extends SaasApiController
     {
         $max    = max(1, (int) (Environment::get('RATE_LIMIT_LOGIN_MAX', '10') ?: 10));
         $window = max(10, (int) (Environment::get('RATE_LIMIT_LOGIN_WINDOW', '900') ?: 900));
-        $ip     = (string) ($_SERVER['REMOTE_ADDR'] ?? 'unknown');
+        $ip     = RateLimiter::getClientIp();
         if (!Security::rateLimit('api_login:' . $ip, $max, $window)) {
             header('Retry-After: ' . $window);
             $this->error('Too many login attempts. Please wait before trying again.', 429);

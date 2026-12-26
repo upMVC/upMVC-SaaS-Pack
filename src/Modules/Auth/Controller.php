@@ -30,6 +30,7 @@
 
 namespace App\Modules\Auth;
 
+use App\Common\Helpers\RateLimiter;
 use App\Etc\JwtService;
 use App\Etc\Security;
 use App\Modules\Api\Modules\Auth\Model as ApiAuthModel;
@@ -102,7 +103,7 @@ class Controller
             // Brute-force guard: configurable via RATE_LIMIT_LOGIN_MAX / RATE_LIMIT_LOGIN_WINDOW (default 10 / 15 min)
             $loginMax = max(1, (int) (\App\Etc\Config\Environment::get('RATE_LIMIT_LOGIN_MAX', '10') ?: 10));
             $loginWin = max(10, (int) (\App\Etc\Config\Environment::get('RATE_LIMIT_LOGIN_WINDOW', '900') ?: 900));
-            if (!Security::rateLimit('login:' . ($_SERVER['REMOTE_ADDR'] ?? ''), $loginMax, $loginWin)) {
+            if (!Security::rateLimit('login:' . RateLimiter::getClientIp(), $loginMax, $loginWin)) {
                 (new View())->renderLogin('Too many login attempts. Please wait before trying again.');
                 return;
             }
@@ -175,7 +176,7 @@ class Controller
             // Anti-abuse guard: configurable via RATE_LIMIT_SIGNUP_MAX / RATE_LIMIT_SIGNUP_WINDOW (default 5 / hour)
             $signupMax = max(1, (int) (\App\Etc\Config\Environment::get('RATE_LIMIT_SIGNUP_MAX', '5') ?: 5));
             $signupWin = max(10, (int) (\App\Etc\Config\Environment::get('RATE_LIMIT_SIGNUP_WINDOW', '3600') ?: 3600));
-            if (!Security::rateLimit('signup:' . ($_SERVER['REMOTE_ADDR'] ?? ''), $signupMax, $signupWin)) {
+            if (!Security::rateLimit('signup:' . RateLimiter::getClientIp(), $signupMax, $signupWin)) {
                 (new View())->renderSignup(false, 'Too many signup attempts. Please wait before trying again.');
                 return;
             }
