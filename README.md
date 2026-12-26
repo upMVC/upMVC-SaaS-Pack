@@ -4,7 +4,7 @@ Installable SaaS module pack for upMVC (`bitshost/upmvc-saas-pack`).
 
 Adds multi-tenant SaaS capabilities to an upMVC application without turning the core framework into a SaaS-only project. This repo is a **Composer library**, not a runnable app.
 
-**Current release:** [**v1.1.0 — Harvest**](https://github.com/upMVC/upMVC-SaaS-Pack/releases/tag/v1.1.0) — tenancy v1.0 + Harvest ops kernel (mail, notify primitives, audit, TOTP, Attention, i18n overlays).
+**Current release:** [**v1.4.0**](https://github.com/upMVC/upMVC-SaaS-Pack/releases/tag/v1.4.0) — tenancy + Harvest ops kernel (mail, notify primitives, audit, TOTP, Attention, i18n overlays), fail-closed `SaasApiController::requireUser()` / `requireUserTenantId()`, and proxy-aware login/signup/register rate limiting (`RateLimiter::getClientIp()`).
 
 **Start here**
 
@@ -55,7 +55,7 @@ upMVC-SaaS / your product      → thin host: public/, .env, packages.php, domai
 
 ## Install In An upMVC App
 
-Requires **upMVC ^2.4+** (prefer `^2.5` with current starter pins). Library-mode `Application`, module/migration paths, middleware factories.
+Requires **PHP >= 8.3** and **upMVC ^2.7.1** (recommend **`^2.8.4`** for atomic fail-closed rate limiting and proxy-aware IP logging). Library-mode `Application`, module/migration paths, middleware factories.
 
 ```bash
 composer require bitshost/upmvc-saas-pack
