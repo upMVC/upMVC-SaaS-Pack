@@ -4,6 +4,27 @@ All notable changes to `bitshost/upmvc-saas-pack`.
 
 ## [Unreleased]
 
+## [1.4.0] — Proxy-aware rate limits + fail-closed identity helpers (2026-12-26)
+
+Requires **upMVC `^2.7.1`**. Hosts behind a reverse proxy should set `TRUSTED_PROXIES`.
+
+### Security
+- **Rate limits behind a reverse proxy** — `/login`, `/signup`, `/api/auth/login` and `/api/tenants/register` keyed their buckets on raw `REMOTE_ADDR`. Behind Caddy / nginx / a load balancer every request comes from the proxy, so each limiter became one bucket for the whole platform: a single client could lock login and signup for every user. They now use `RateLimiter::getClientIp()`, which honours `TRUSTED_PROXIES` and takes the right-most untrusted `X-Forwarded-For` hop. Hosts behind a proxy must set `TRUSTED_PROXIES` (e.g. `127.0.0.1`); without it the client IP stays `REMOTE_ADDR`.
+
+### Changed
+- **Requires `bitshost/upmvc ^2.7.1`** (was `^2.5`). Before 2.7.1, `RateLimiter::getClientIp()` trusted the first `X-Forwarded-For` / `CF-Connecting-IP` entry from any client, so on older kernels the fix above would let attackers pick their own bucket.
+
+### Added
+- **`SaasApiController::requireUser()`** — returns the verified JWT identity from `$GLOBALS['current_user']` or responds 401. Identity is never read from request input (`$_REQUEST`, `$_GET`, `$_POST`, cookies), so host controllers have a fail-closed helper instead of inventing fallbacks.
+- **`SaasApiController::requireUserTenantId()`** — tenant id from the verified token; 401 without identity, 403 when the token carries no tenant (e.g. `platform_admin`, `tenant_id = 0`), so tenant-scoped actions never run unscoped.
+
+### Removed
+- **`src/Modules/Mail/Routes/MailRoutes.php`** (`/send`) — dead route. The file name did not match `Routes/Routes.php`, so discovery never loaded it, and `sendMailByPHPMailer($to, $from, $subject, $message)` is not router-compatible. `MailController` stays as a deprecated helper that delegates to `MailGateway`.
+
+### Tests
+- `SaasApiControllerAuthTest` — identity from `$GLOBALS` only; spoofed `auth_user` / `tenant_id` in request input is ignored; missing identity → 401; token without tenant → 403.
+- `ClientIpUsageTest` — guards against raw `$_SERVER['REMOTE_ADDR']` reappearing anywhere in `src/`.
+
 ## [1.2.1] — PHPStan 2 + composer check (2026-11-26)
 
 ### Changed

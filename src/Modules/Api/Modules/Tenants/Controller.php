@@ -2,6 +2,7 @@
 
 namespace App\Modules\Api\Modules\Tenants;
 
+use App\Common\Helpers\RateLimiter;
 use App\Etc\Config\Environment;
 use App\Etc\Security;
 use BitsHost\UpmvcSaas\Http\SaasApiController;
@@ -13,7 +14,7 @@ class Controller extends SaasApiController
     {
         $max    = max(1, (int) (Environment::get('RATE_LIMIT_REGISTER_MAX', '5') ?: 5));
         $window = max(10, (int) (Environment::get('RATE_LIMIT_REGISTER_WINDOW', '3600') ?: 3600));
-        $ip     = (string) ($_SERVER['REMOTE_ADDR'] ?? 'unknown');
+        $ip     = RateLimiter::getClientIp();
         if (!Security::rateLimit('api_register:' . $ip, $max, $window)) {
             header('Retry-After: ' . $window);
             $this->error('Too many registration attempts. Please wait before trying again.', 429);
